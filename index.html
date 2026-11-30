@@ -356,6 +356,10 @@ details.sec.dock { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 -8px 1
             <label class="f">خلفية التطبيقات<select id="appBg" data-s><option value="auto">تلقائي</option><option value="page">لون الصفحات</option><option value="white">أبيض</option><option value="logo">لون الشعار</option><option value="bg">لون خلفية الشعار</option><option value="custom">لون مخصص</option></select></label>
             <label class="f" id="appBgCW">اللون المخصص<input type="color" id="appBgC" data-s value="#EEEAE4"></label>
           </div>
+          <div class="row2">
+            <label class="f">لون الشعار في التطبيقات<select id="appLogo" data-s><option value="auto">تنسيق ذكي حسب الخلفية</option><option value="orig">ألوانه الأصلية</option><option value="white">أبيض</option><option value="black">أسود</option><option value="custom">لون مخصص</option></select></label>
+            <label class="f" id="appLogoCW">لون الشعار المخصص<input type="color" id="appLogoC" data-s value="#1C1D1F"></label>
+          </div>
           <div class="sub">التطبيقات</div>
           <div class="checks" id="appChecks"></div>
           <div class="sub">النصوص في التطبيقات</div>
@@ -1341,41 +1345,33 @@ function fontTx(f, str, x, y, size, color, anchor, maxW) {
   return '<path d="' + pw.d + '" fill="' + color + '" transform="translate(' + r2(x0) + "," + r2(y) + ")" + (k < 1 ? " scale(" + r2(k * 1e3) / 1e3 + ")" : "") + '"/>';
 }
 function fontW(f, str, size) { return f ? pathWith(f, str, 0, 0, size, 0).w : textLine(str, { x: 0, y: 0, size: size, w: 7 }).w; }
-function logoFontCard(x, y, cw) {
-  var nA = val("fontAr"), nE = val("fontEn"), fa = nA ? findFont(nA, 400) : null, fe = nE ? findFont(nE, 400) : null, s = "", cx = x + cw / 2, en = isEn();
-  var A = fa ? fa.f : null, E = fe ? fe.f : (A && A.charToGlyph("A").index ? A : null);
-  var sz = 92, wa = nA || !nE ? fontW(A, "أبجد", sz) : 0, we = nE || E || !nA ? fontW(E, "Aa", sz) : 0, g = wa && we ? sz * .3 : 0, tot = wa + g + we, xl = cx - tot / 2;
-  if (we) s += fontTx(E, "Aa", xl, y + 210, sz, T.ink, "start");
-  if (wa) s += fontTx(A, "أبجد", xl + we + g, y + 210, sz, T.ink, "start");
-  var names = [nA, nE].filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join("  ·  ") || (en ? "Custom lettering" : "خط مرسوم خاص");
-  s += tx(names, cx, y + 300, 34, T.ink, { w: 7, anchor: "middle", maxW: cw - 80 });
-  var F0 = A || E, sub = F0 ? ((F0.names.fontSubfamily && (F0.names.fontSubfamily.en || "")) || "") : (en ? "Font file not uploaded" : "ملف الخط غير مرفوع");
-  if (sub) s += tx(sub, cx, y + 345, 20, T.mute, { anchor: "middle" });
-  if (!en) s += fontTx(A, "أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن هـ و ي", cx, y + 410, 22, T.mute, "middle", cw - 80);
-  s += fontTx(E, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  0123456789", cx, y + 460, 22, T.mute, "middle", cw - 80);
+function fontBox(x, y, cw, h, title, name, F, scr) {
+  var en = isEn(), cx = x + cw / 2, s = card(x, y, cw, h, T.soft);
+  s += tx(title, cx, y + 60, 22, T.accent, { w: 7, anchor: "middle", maxW: cw - 60 });
+  var smp = scr === "ar" ? "أبجد" : scr === "la" ? "Aa" : (en ? "Aa" : "أبجد Aa");
+  s += F ? fontTx(F, smp, cx, y + 210, 92, T.ink, "middle", cw - 80) : tx(smp, cx, y + 210, 92, T.ink, { w: 7, anchor: "middle", maxW: cw - 80 });
+  s += tx(name, cx, y + 300, 32, T.ink, { w: 7, anchor: "middle", rtl: scr === "ar" ? null : false, maxW: cw - 60 });
+  var kind = scr === "ar" ? L2("خط عربي", "Arabic typeface") : scr === "la" ? (/georgia|times|garamond|serif|baskerville|bodoni|didot|playfair|merriweather|caslon|minion/i.test(name) && !/sans/i.test(name) ? L2("خط لاتيني بزوائد (Serif)", "Serif typeface") : L2("خط لاتيني", "Latin typeface")) : L2("عربي ولاتيني", "Arabic & Latin");
+  var sub = F && F.names.fontSubfamily && F.names.fontSubfamily.en ? " · " + F.names.fontSubfamily.en : "";
+  s += tx(kind[0] + sub, cx, y + 345, 20, T.mute, { anchor: "middle", maxW: cw - 60 });
+  if (scr !== "la" && !en) s += F ? fontTx(F, "أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن هـ و ي", cx, y + 410, 22, T.mute, "middle", cw - 60) : tx("أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن هـ و ي", cx, y + 410, 22, T.mute, { anchor: "middle", maxW: cw - 60 });
+  if (scr !== "ar") s += F ? fontTx(F, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  0123456789", cx, y + 460, 22, T.mute, "middle", cw - 60) : tx("ABCDEFGHIJKLMNOPQRSTUVWXYZ  0123456789", cx, y + 460, 22, T.mute, { anchor: "middle", rtl: false, maxW: cw - 60 });
   return s;
 }
 function pgType(num) {
   var fnm = fontName();
   var lf = [val("fontAr"), val("fontEn")].filter(Boolean), custom = !lf.length || /مرسوم|خاص|custom|lettering/i.test(lf.join(" "));
   var s = head("type") + intro(!custom ? introX("الشعار مكتوب بخط " + lf.join("، ") + "، ويُستخدم للشعار فقط. خط " + fnm + " هو خط الهوية للعناوين والنصوص، وبه كُتب هذا الدليل.", "The logo is set in " + lf.join(" / ") + ", reserved for the logo. " + fnm + " is the brand typeface for headings and text, and sets this guide.") : introX("خط الشعار مرسوم ضمن الشعار ولا يُكتب به. خط " + fnm + " هو خط الهوية للعناوين والنصوص، وبه كُتب هذا الدليل.", "The logo lettering is part of the artwork. " + fnm + " is the brand typeface for headings and text, and sets this guide."));
-  var en = isEn(), gap = 30, cw = (W - 2 * M - gap) / 2, y = 380, h = 540;
-  var a = { x: en ? M : W - M - cw }, b = { x: en ? M + cw + gap : M };
-  s += card(a.x, y, cw, h, T.soft); s += card(b.x, y, cw, h, T.soft);
-  // خط الشعار
-  var l1 = L2("خط الشعار", "Logo Typeface");
-  s += tx(l1[0], a.x + cw / 2, y + 60, 22, T.accent, { w: 7, anchor: "middle" }); s += logoFontCard(a.x, y, cw);
-  
-  
-  
-  // خط الهوية
-  var l2 = L2("خط الهوية — العناوين والنصوص", "Brand Typeface — Headings & Text");
-  s += tx(l2[0], b.x + cw / 2, y + 60, 22, T.accent, { w: 7, anchor: "middle" });
-  s += tx(en ? "Aa" : "أبجد Aa", b.x + cw / 2, y + 210, 92, T.ink, { w: 7, anchor: "middle" });
-  s += tx(fnm, b.x + cw / 2, y + 300, 34, T.ink, { w: 7, anchor: "middle", rtl: false, maxW: cw - 80 });
-  s += tx(UF.ar || UF.la ? "Regular  ·  Bold" : "Light  ·  Regular  ·  Bold", b.x + cw / 2, y + 345, 20, T.mute, { anchor: "middle", rtl: false });
-  if (!en) s += tx("أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن هـ و ي", b.x + cw / 2, y + 410, 22, T.mute, { anchor: "middle", maxW: cw - 80 });
-  s += tx("ABCDEFGHIJKLMNOPQRSTUVWXYZ  0123456789", b.x + cw / 2, y + 460, 22, T.mute, { anchor: "middle", rtl: false, maxW: cw - 80 });
+  var en = isEn(), gap = 30, y = 380, h = 540;
+  var nA = val("fontAr"), nE = val("fontEn"), boxes = [];
+  if (custom) boxes.push([L2("خط الشعار", "Logo Typeface")[0], en ? "Custom lettering" : "خط مرسوم خاص", null, "both"]);
+  else {
+    if (nA) boxes.push([L2("خط الشعار العربي", "Logo Arabic Typeface")[0], nA, (findFont(nA, 400) || {}).f || null, "ar"]);
+    if (nE && nE !== nA) boxes.push([L2("خط الشعار الإنجليزي", "Logo Latin Typeface")[0], nE, (findFont(nE, 400) || {}).f || null, "la"]);
+  }
+  boxes.push([L2("خط الهوية — العناوين والنصوص", "Brand Typeface — Headings & Text")[0], fnm, null, "both"]);
+  var n = boxes.length, cw = (W - 2 * M - gap * (n - 1)) / n;
+  boxes.forEach(function (bx, i) { var x = en ? M + i * (cw + gap) : W - M - cw - i * (cw + gap); s += fontBox(x, y, cw, h, bx[0], bx[1], bx[2], bx[3]); });
   return page("type", s + foot(num));
 }
 function pgBackgrounds(num) {
@@ -1738,13 +1734,16 @@ function appDraw0(key, idx) {
   var B = appMainV() === "white" ? "#FFFFFF" : T.prim, Bi = onBg(B), sec = logoBg() || "#FFFFFF";
   var PAPER = "#FAFAF7", KRAFT = "#C9A47A", GLASS = "#9FB4BC", METAL = "#B9BEC3", INK = "#22262A", GRY = "#6F757B";
   var Gd = function (stops, v) { var id = "g" + (++uid); defs += '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + (v ? 0 : 1) + '" y2="' + (v ? 1 : 0) + '">' + stops.map(function (q) { return '<stop offset="' + q[0] + '" stop-color="' + q[1] + '"' + (q[2] != null ? ' stop-opacity="' + q[2] + '"' : "") + "/>"; }).join("") + "</linearGradient>"; return "url(#" + id + ")"; };
-  var cyl = function (c, k) { k = k || 1; return Gd([[0, shade(c, -.1 * k)], [.18, shade(c, .015 * k)], [.4, shade(c, .05 * k)], [.7, c], [1, shade(c, -.13 * k)]]); };
-  var flat = function (c, v) { return Gd([[0, shade(c, .025)], [1, shade(c, -.035)]], v); };
+  var cyl = function (c, k) { k = (k || 1) * .45; return Gd([[0, shade(c, -.1 * k)], [.18, shade(c, .015 * k)], [.4, shade(c, .05 * k)], [.7, c], [1, shade(c, -.13 * k)]]); };
+  var flat = function (c, v) { return Gd([[0, shade(c, .012)], [1, shade(c, -.018)]], v); };
   var sh = function (cx, cy, rx, ry, o) { var r = ""; [[1, .05], [.75, .06], [.5, .08], [.28, .1]].forEach(function (q) { r += '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + r2(rx * q[0]) + '" ry="' + r2(ry * q[0]) + '" fill="#000" opacity="' + r2(q[1] * (o || 1)) + '"/>'; }); return r; };
   var P = function (d, f, ex) { return '<path d="' + d + '" fill="' + f + '"' + (ex || "") + "/>"; };
   var st = function (d, c, w, ex) { return '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '"' + (ex || "") + "/>"; };
   // طباعة الشعار على أي سطح: ألوانه الأصلية إذا تبان، وإلا طباعة بلون واحد واضح (مثل الطباعة الحقيقية)
   var prn = function (parts, box, surf, al) {
+    var lm = ($("appLogo") || {}).value || "auto";
+    if (lm === "orig") return logo(parts, box, "orig", null, { alignX: al });
+    if (lm !== "auto") return logo(parts, box, "mono", lm === "white" ? "#FFFFFF" : lm === "black" ? "#1C1D1F" : $("appLogoC").value, { alignX: al });
     if (logoFits(surf)) return logo(parts, box, AUTO(surf), onBg(surf), { alignX: al });
     // الأجزاء اللي ما تبان فقط تتحول (تبقى التفاصيل الداخلية ظاهرة)
     var c = [onBg(surf), T.prim, T.deep, "#FFFFFF", "#1C1D1F"].filter(function (q) { return q && contrast(q, surf) >= 3; })[0] || onBg(surf);
@@ -1753,7 +1752,7 @@ function appDraw0(key, idx) {
   };
   // نسختان: بألوان الشعار، ومعكوسة (لون الهوية والشعار بلون خلفيته)
   var L1 = APPO, Linv = function (surf) { var c = contrast(L1, surf) >= 2.2 ? L1 : onBg(surf); return c; };
-  var inv = function (parts, box, surf, al) { return L1 && contrast(L1, surf) >= 2.2 ? logo(parts, box, "mono", L1, { alignX: al }) : prn(parts, box, surf, al); };
+  var inv = function (parts, box, surf, al) { if ((($("appLogo") || {}).value || "auto") !== "auto") return prn(parts, box, surf, al); return L1 && contrast(L1, surf) >= 2.2 ? logo(parts, box, "mono", L1, { alignX: al }) : prn(parts, box, surf, al); };
   var txt = function (t, x, y, z, c, o) { return tx(t, x, y, z, c, o || {}); };
   var web = info("cardWeb"), tag = info("tagline");
   switch (key) {
@@ -1766,7 +1765,7 @@ function appDraw0(key, idx) {
         var yb = b - 26; o += P("M" + xl(yb) + " " + yb + "Q0 " + (yb + 9) + " " + (-xl(yb)) + " " + yb + "L" + (bw / 2) + " " + b + "Q0 " + (b + 9) + " " + (-bw / 2) + " " + b + "z", cyl(WH, .9));
         o += prn(ps, { x: -tw * .2, y: t + h * .26, w: tw * .4, h: h * .3 }, B); var lidC = WH;
         o += R(-tw / 2 - 8, t - 16, tw + 16, 19, cyl(WH, .8), { rx: 7 });
-        o += P("M" + (-tw / 2 - 2) + " " + (t - 15) + "q4 -20 26 -24H" + (tw / 2 - 24) + "q22 4 26 24z", Gd([[0, shade(lidC, .04)], [1, shade(lidC, -.08)]], 1));
+        o += P("M" + (-tw / 2 - 2) + " " + (t - 15) + "q4 -20 26 -24H" + (tw / 2 - 24) + "q22 4 26 24z", Gd([[0, shade(lidC, .02)], [1, shade(lidC, -.035)]], 1));
         if (sip) o += P("M" + (tw * .02) + " " + (t - 38) + "h" + tw * .26 + "q6 0 7 6l1 4H" + (tw * .01) + "z", shade(lidC, -.15));
         return '<g transform="translate(' + cx + "," + cy + ") rotate(" + rot + ')">' + o + "</g>";
       };
@@ -2171,6 +2170,7 @@ function syncUI() {
   if ($("covYr")) $("covYr").placeholder = String(new Date().getFullYear());
   $("customWrap").hidden = ((document.querySelector("input[name=theme]:checked") || {}).value !== "custom");
   $("appBgCW").hidden = $("appBg").value !== "custom";
+  if ($("appLogoCW")) $("appLogoCW").hidden = $("appLogo").value !== "custom";
   $("patDensO").textContent = $("patDens").value; $("patOpO").textContent = $("patOp").value + "%"; $("patGapO").textContent = $("patGap").value + "%"; $("patSizeO").textContent = $("patSize").value + "%"; $("patRotO").textContent = $("patRot").value + "°"; $("patThickO").textContent = $("patThick").value;
   INFO_IDS.forEach(function (id) { $(id).placeholder = infoDef(id); });
   $("altKO").textContent = (+$("altK").value > 0 ? "+" : "") + $("altK").value + "%"; $("altTO").textContent = (+$("altT").value > 0 ? "+" : "") + $("altT").value + "%"; $("altGapO").textContent = $("altGap").value + "%";
