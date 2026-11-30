@@ -1345,17 +1345,29 @@ function fontTx(f, str, x, y, size, color, anchor, maxW) {
   return '<path d="' + pw.d + '" fill="' + color + '" transform="translate(' + r2(x0) + "," + r2(y) + ")" + (k < 1 ? " scale(" + r2(k * 1e3) / 1e3 + ")" : "") + '"/>';
 }
 function fontW(f, str, size) { return f ? pathWith(f, str, 0, 0, size, 0).w : textLine(str, { x: 0, y: 0, size: size, w: 7 }).w; }
+// هل الخط مثبّت في الجهاز (نقارن عرض نص بالخط مع الخطوط البديلة)
+function fontAvail(name) {
+  try {
+    var c = fontAvail.c || (fontAvail.c = document.createElement("canvas").getContext("2d")), t = "mmmmmlliWWAa@#ابجد";
+    return ["monospace", "serif", "sans-serif"].every(function (fb) { c.font = "72px " + fb; var a = c.measureText(t).width; c.font = '72px "' + name + '", ' + fb; return Math.abs(c.measureText(t).width - a) > .5; });
+  } catch (e) { return false; }
+}
+function sysTx(name, str, x, y, size, color, maxW) {
+  var esc = String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  return '<text x="' + r2(x) + '" y="' + r2(y) + '" font-family="' + String(name).replace(/"/g, "") + '" font-size="' + size + '" fill="' + color + '" text-anchor="middle"' + ">" + esc + "</text>";
+}
 function fontBox(x, y, cw, h, title, name, F, scr) {
   var en = isEn(), cx = x + cw / 2, s = card(x, y, cw, h, T.soft);
+  var SYS = !F && scr === "la" && fontAvail(name);
   s += tx(title, cx, y + 60, 22, T.accent, { w: 7, anchor: "middle", maxW: cw - 60 });
   var smp = scr === "ar" ? "أبجد" : scr === "la" ? "Aa" : (en ? "Aa" : "أبجد Aa");
-  s += F ? fontTx(F, smp, cx, y + 210, 92, T.ink, "middle", cw - 80) : tx(smp, cx, y + 210, 92, T.ink, { w: 7, anchor: "middle", maxW: cw - 80 });
+  s += SYS ? sysTx(name, smp, cx, y + 210, 92, T.ink) : F ? fontTx(F, smp, cx, y + 210, 92, T.ink, "middle", cw - 80) : tx(smp, cx, y + 210, 92, T.ink, { w: 7, anchor: "middle", maxW: cw - 80 });
   s += tx(name, cx, y + 300, 32, T.ink, { w: 7, anchor: "middle", rtl: scr === "ar" ? null : false, maxW: cw - 60 });
   var kind = scr === "ar" ? L2("خط عربي", "Arabic typeface") : scr === "la" ? (/georgia|times|garamond|serif|baskerville|bodoni|didot|playfair|merriweather|caslon|minion/i.test(name) && !/sans/i.test(name) ? L2("خط لاتيني بزوائد (Serif)", "Serif typeface") : L2("خط لاتيني", "Latin typeface")) : L2("عربي ولاتيني", "Arabic & Latin");
   var sub = F && F.names.fontSubfamily && F.names.fontSubfamily.en ? " · " + F.names.fontSubfamily.en : "";
   s += tx(kind[0] + sub, cx, y + 345, 20, T.mute, { anchor: "middle", maxW: cw - 60 });
   if (scr !== "la" && !en) s += F ? fontTx(F, "أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن هـ و ي", cx, y + 410, 22, T.mute, "middle", cw - 60) : tx("أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن هـ و ي", cx, y + 410, 22, T.mute, { anchor: "middle", maxW: cw - 60 });
-  if (scr !== "ar") s += F ? fontTx(F, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  0123456789", cx, y + 460, 22, T.mute, "middle", cw - 60) : tx("ABCDEFGHIJKLMNOPQRSTUVWXYZ  0123456789", cx, y + 460, 22, T.mute, { anchor: "middle", rtl: false, maxW: cw - 60 });
+  if (scr !== "ar") s += SYS ? sysTx(name, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  0123456789", cx, y + 460, 22, T.mute) : F ? fontTx(F, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  0123456789", cx, y + 460, 22, T.mute, "middle", cw - 60) : tx("ABCDEFGHIJKLMNOPQRSTUVWXYZ  0123456789", cx, y + 460, 22, T.mute, { anchor: "middle", rtl: false, maxW: cw - 60 });
   return s;
 }
 function pgType(num) {
@@ -1772,7 +1784,7 @@ function appDraw0(key, idx) {
       // ظلال ناعمة تحت كل كوب (الكوب طاير فالظل منتشر وفاتح)
       var cb1 = "cb" + (++uid), cb2 = "cb" + (++uid);
       defs += '<filter id="' + cb1 + '" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="9"/></filter><filter id="' + cb2 + '" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="5"/></filter>';
-      [[262, 396, 74, .16], [372, 400, 80, .2]].forEach(function (q) {
+      [[262, 396, 74, .1], [372, 400, 80, .12]].forEach(function (q) {
         s += '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="' + q[2] + '" ry="11" fill="#000" opacity="' + q[3] + '" filter="url(#' + cb1 + ')"/>';
         s += '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="' + q[2] * .55 + '" ry="5" fill="#000" opacity="' + q[3] * .9 + '" filter="url(#' + cb2 + ')"/>';
       });
