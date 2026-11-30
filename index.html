@@ -1792,7 +1792,10 @@ function appDraw0(key, idx) {
     }
     case "box": {
       var bc = B;
-      s += '<ellipse cx="300" cy="402" rx="236" ry="9" fill="#000" opacity=".07"/><ellipse cx="290" cy="401" rx="200" ry="4" fill="#000" opacity=".16"/>' + P("M110 400h332l54-74v4l-54 72H110z", "#000", ' opacity=".12"');
+      var bf1 = "bf" + (++uid), bf2 = "bf" + (++uid);
+      defs += '<filter id="' + bf1 + '" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="12"/></filter><filter id="' + bf2 + '" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter>';
+      s += P("M104 404L448 404L506 326L170 326Z", "#000", ' opacity=".22" filter="url(#' + bf1 + ')" transform="translate(10 6)"');
+      s += st("M112 401L442 401L496 327", "#000", 5, ' opacity=".35" stroke-linejoin="round" filter="url(#' + bf2 + ')"');
       s += P("M110 214l54-66h332l-54 66z", flat(shade(bc, .05))) + P("M442 214l54-66v178l-54 74z", Gd([[0, shade(bc, -.14)], [1, shade(bc, -.09)]])) + R(110, 214, 332, 186, flat(bc, 1));
       s += st("M110 214h332", shade(bc, -.12), 1.2) + st("M164 148l-54 66", shade(bc, -.1), 1) + R(110, 394, 332, 6, "#000", { op: .08 });
       var tp = contrast(L1, bc) >= 1.5 ? L1 : "#FFFFFF";
@@ -1833,7 +1836,6 @@ function appDraw0(key, idx) {
         for (var a = 0; a < 8; a++) { var an = a * 45 * Math.PI / 180; s += '<circle cx="' + r2(w[0] + Math.cos(an) * 18) + '" cy="' + r2(w[1] + Math.sin(an) * 18) + '" r="3" fill="#6E7378"/>'; }
       });
       s += prn(ps, { x: 290, y: 118, w: 230, h: 96 }, B);
-      s += txt(web, 405, 248, 13, Bi, { anchor: "middle", rtl: false, w: 7 }) + txt(info("cardPhone"), 405, 270, 11, Bi, { anchor: "middle", rtl: false, op: .85 });
       break;
     }
     case "sign": {
@@ -1848,8 +1850,6 @@ function appDraw0(key, idx) {
       break;
     }
     case "billboard": {
-      s += R(0, 0, 600, 400, Gd([[0, T.dark ? "#26313A" : "#C4D7E3"], [1, T.dark ? "#3B4650" : "#EAF1F4"]], 1));
-      s += P("M0 362q120-22 240-8t220 2 140 4v40H0z", T.dark ? "#2B2F33" : "#CED5D2");
       s += R(284, 272, 32, 130, Gd([[0, "#5D6369"], [.5, "#8F969D"], [1, "#50555A"]])) + sh(300, 402, 110, 8);
       s += R(50, 36, 500, 246, "#2E3236", { rx: 3 });
       var fx = 58, fy = 44, fw = 484, fh = 230, half = fw * .46, tc = en ? fx : fx + fw - half, ic0 = en ? fx + half : fx;
@@ -1927,7 +1927,8 @@ function appDraw0(key, idx) {
       var a1 = B, a2 = L1, a3 = B;
       s += sh(200, 330, 120, 8, .7) + '<circle cx="200" cy="210" r="118" fill="#FFFFFF"/><circle cx="200" cy="210" r="108" fill="' + a1 + '"/>' + prn(ps, { x: 136, y: 160, w: 128, h: 100 }, a1);
       s += '<g transform="rotate(7 440 170)">' + sh(440, 266, 90, 6, .6) + R(366, 96, 148, 148, "#FFFFFF", { rx: 26 }) + R(374, 104, 132, 132, a2, { rx: 22, stroke: "#E4E6E8", sw: 1 }) + prn(mk, { x: 404, y: 134, w: 72, h: 72 }, a2) + "</g>";
-      s += '<g transform="rotate(-4 430 330)">' + R(322, 300, 220, 56, "#FFFFFF", { rx: 28 }) + R(329, 307, 206, 42, a3, { rx: 21 }) + txt(web, 432, 333, 14, onBg(a3), { anchor: "middle", rtl: false, w: 7, maxW: 180 }) + "</g>";
+      var hexP = function (cx, cy, r) { var o = []; for (var hi = 0; hi < 6; hi++) { var an = Math.PI / 6 + hi * Math.PI / 3; o.push(r2(cx + r * Math.cos(an)) + "," + r2(cy + r * Math.sin(an))); } return o.join(" "); };
+      s += '<g transform="rotate(-6 440 320)">' + sh(440, 388, 80, 6, .6) + '<polygon points="' + hexP(440, 320, 74) + '" fill="#FFFFFF"/><polygon points="' + hexP(440, 320, 66) + '" fill="' + a3 + '"/>' + prn(ps, { x: 398, y: 292, w: 84, h: 56 }, a3) + "</g>";
       break;
     }
     case "phone": {
@@ -1992,11 +1993,24 @@ function pgApps(items, num, start) {
   items.forEach(function (a, i) {
     var c = i % cols, r = Math.floor(i / cols), x = en ? M + c * (cw + gap) : W - M - cw - c * (cw + gap), y = yy + r * (ch + gap + capH), k = Math.min((cw - 24) / 580, ch * .7 / 400);
     var bd = studio(), fid = "clp" + (++uid);
-    s += '<defs><clipPath id="' + fid + '"><rect x="' + x + '" y="' + y + '" width="' + cw + '" height="' + ch + '" rx="14"/></clipPath></defs><g clip-path="url(#' + fid + ')">' + R(x, y, cw, ch, bd[0]) + R(x, y + ch * .74, cw, ch * .26, bd[1]) + "</g>" + tileDeco(x, y, cw, ch, bd[0], 14);
-    NOLIVE++; s += '<g transform="translate(' + r2(x + cw / 2 - 300 * k) + "," + r2(y + ch * .74 - 400 * k) + ") scale(" + r2(k * 1e3) / 1e3 + ')">' + appDraw(a[0], start + i) + "</g>"; NOLIVE--;
+    s += '<defs><clipPath id="' + fid + '"><rect x="' + x + '" y="' + y + '" width="' + cw + '" height="' + ch + '" rx="14"/></clipPath></defs><g clip-path="url(#' + fid + ')">' + R(x, y, cw, ch, bd[0]) + R(x, y + ch * .7, cw, ch * .3, bd[1]) + "</g>" + tileDeco(x, y, cw, ch, bd[0], 14);
+    NOLIVE++; var art = appDraw(a[0], start + i), bb = drawBox(art); NOLIVE--;
+    var kk = Math.min(k, (cw - 40) / bb.w, (ch - 40) / bb.h);
+    s += '<g transform="translate(' + r2(x + cw / 2 - (bb.x + bb.w / 2) * kk) + "," + r2(y + ch / 2 - (bb.y + bb.h / 2) * kk) + ") scale(" + r2(kk * 1e4) / 1e4 + ')">' + art + "</g>";
     s += caption(x + cw / 2, y + ch + 30, a[1], a[2], { w: 4 });
   });
   return page("apps", s + foot(num));
+}
+// حدود الرسمة الفعلية (عشان نوسّطها بالضبط)
+function drawBox(art) {
+  try {
+    var NS = "http://www.w3.org/2000/svg", sv = document.createElementNS(NS, "svg");
+    sv.setAttribute("width", "600"); sv.setAttribute("height", "400"); sv.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden";
+    sv.innerHTML = "<g>" + art + "</g>"; document.body.appendChild(sv);
+    var b = sv.firstChild.getBBox(); document.body.removeChild(sv);
+    if (b && b.width > 1 && b.height > 1) return { x: b.x, y: b.y, w: b.width, h: b.height };
+  } catch (e) {}
+  return { x: 0, y: 0, w: 600, h: 400 };
 }
 function studio() {
   var v = ($("appBg") || {}).value || "auto", b = T.dark ? shade(T.bg, .07) : mix(T.bg, "#E9E6E1", T.bg === "#FFFFFF" ? .55 : .35), cc = hex2rgb($("appBgC").value);
