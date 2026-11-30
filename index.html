@@ -1770,8 +1770,13 @@ function appDraw0(key, idx) {
         if (sip) o += P("M" + (tw * .02) + " " + (t - 38) + "h" + tw * .26 + "q6 0 7 6l1 4H" + (tw * .01) + "z", shade(lidC, -.15));
         return '<g transform="translate(' + cx + "," + cy + ") rotate(" + rot + ')">' + o + "</g>";
       };
-      s += '<ellipse cx="236" cy="402" rx="86" ry="8" fill="#000" opacity=".06"/><ellipse cx="236" cy="402" rx="52" ry="4" fill="#000" opacity=".07"/>';
-      s += '<ellipse cx="404" cy="404" rx="92" ry="9" fill="#000" opacity=".08"/><ellipse cx="404" cy="404" rx="56" ry="5" fill="#000" opacity=".09"/>';
+      // ظلال ناعمة تحت كل كوب (الكوب طاير فالظل منتشر وفاتح)
+      var cb1 = "cb" + (++uid), cb2 = "cb" + (++uid);
+      defs += '<filter id="' + cb1 + '" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="9"/></filter><filter id="' + cb2 + '" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="5"/></filter>';
+      [[262, 396, 74, .16], [372, 400, 80, .2]].forEach(function (q) {
+        s += '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="' + q[2] + '" ry="11" fill="#000" opacity="' + q[3] + '" filter="url(#' + cb1 + ')"/>';
+        s += '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="' + q[2] * .55 + '" ry="5" fill="#000" opacity="' + q[3] * .9 + '" filter="url(#' + cb2 + ')"/>';
+      });
       s += cupF(222, 196, 180, 150, 116, -22, false, L1, B) + cupF(392, 236, 190, 156, 120, 14, true, B, L1);
       break;
     }
@@ -1812,7 +1817,7 @@ function appDraw0(key, idx) {
       s += sh(300, 406, 120, 6, .6) + P(body, Gd([[0, shade(tee, -.05)], [.3, shade(tee, .03)], [.7, tee], [1, shade(tee, -.07)]]));
       s += P("M252 66q48 26 96 0q-48 40-96 0z", shade(tee, -.16)) + '<clipPath id="nk' + (++uid) + '"><path d="M252 66q48 26 96 0q-48 40-96 0z"/></clipPath><g clip-path="url(#nk' + uid + ')">' + st("M214 96Q300 50 386 96", wood, 8) + "</g>" + st("M300 64v-8", METAL, 3.5);
       s += P("M252 66q48 40 96 0l8 4q-56 46-112 0z", shade(tee, -.08)) + R(292, 78, 16, 9, B === tee ? Bi : B, { rx: 2 });
-      s += st("M200 168l-6-62M400 168l6-62", shade(tee, -.12), 1.1) + st("M208 392h184", shade(tee, -.1), 1, ' stroke-dasharray="4 3"');
+      s += st("M200 168l-6-62M400 168l6-62", shade(tee, -.12), 1.1);
       s += st("M236 230q8 70 2 150M372 220q-10 80-4 160", shade(tee, -.05), 6, ' opacity=".35" stroke-linecap="round"');
       s += prn(ps, { x: 322, y: 128, w: 56, h: 44 }, tee, "start");
       break;
@@ -2007,8 +2012,28 @@ function drawBox(art) {
     var NS = "http://www.w3.org/2000/svg", sv = document.createElementNS(NS, "svg");
     sv.setAttribute("width", "600"); sv.setAttribute("height", "400"); sv.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden";
     sv.innerHTML = "<g>" + art + "</g>"; document.body.appendChild(sv);
-    var b = sv.firstChild.getBBox(); document.body.removeChild(sv);
-    if (b && b.width > 1 && b.height > 1) return { x: b.x, y: b.y, w: b.width, h: b.height };
+    var root = sv.firstChild, inv = root.getScreenCTM().inverse(), X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9;
+    var box = function (el, ref) {
+      var r = el.getBBox(), m = inv.multiply((ref || el).getScreenCTM()), o = [1e9, 1e9, -1e9, -1e9];
+      [[r.x, r.y], [r.x + r.width, r.y], [r.x, r.y + r.height], [r.x + r.width, r.y + r.height]].forEach(function (p) {
+        var x = m.a * p[0] + m.c * p[1] + m.e, y = m.b * p[0] + m.d * p[1] + m.f;
+        o[0] = Math.min(o[0], x); o[1] = Math.min(o[1], y); o[2] = Math.max(o[2], x); o[3] = Math.max(o[3], y);
+      });
+      return o;
+    };
+    root.querySelectorAll("path,rect,circle,ellipse,polygon,polyline,line,image,use,text").forEach(function (el) {
+      if (el.closest("defs,clipPath,mask,pattern,linearGradient,radialGradient,filter")) return;
+      var o = box(el); if (!(o[2] > o[0] || o[3] > o[1])) return;
+      // القص من أي أب عليه clip-path
+      for (var a = el; a && a !== root; a = a.parentNode) {
+        var cp = a.getAttribute && a.getAttribute("clip-path"), id = cp && (cp.match(/#([^)]+)/) || [])[1], ce = id && sv.querySelector("[id='" + id + "']");
+        if (ce && ce.firstElementChild) { var c = box(ce.firstElementChild, a); o = [Math.max(o[0], c[0]), Math.max(o[1], c[1]), Math.min(o[2], c[2]), Math.min(o[3], c[3])]; }
+      }
+      if (o[2] <= o[0] || o[3] <= o[1]) return;
+      X0 = Math.min(X0, o[0]); Y0 = Math.min(Y0, o[1]); X1 = Math.max(X1, o[2]); Y1 = Math.max(Y1, o[3]);
+    });
+    document.body.removeChild(sv);
+    if (X1 - X0 > 1 && Y1 - Y0 > 1) return { x: X0, y: Y0, w: X1 - X0, h: Y1 - Y0 };
   } catch (e) {}
   return { x: 0, y: 0, w: 600, h: 400 };
 }
