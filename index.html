@@ -1814,7 +1814,7 @@ function appDraw0(key, idx) {
       // العلاقة خلف التيشيرت، ويظهر جزؤها داخل فتحة الرقبة فقط
       s += st("M300 64v-30q0-16 14-16t14 14", METAL, 3.5, ' stroke-linecap="round"') + st("M214 96Q300 50 386 96", wood, 8, ' stroke-linecap="round"');
       var body = "M252 66q48 26 96 0l72 28q12 5 18 16l30 58-48 26-20-30v196q0 8-8 8H208q-8 0-8-8V168l-20 30-48-26 30-58q6-11 18-16z";
-      s += sh(300, 406, 120, 6, .6) + P(body, Gd([[0, shade(tee, -.05)], [.3, shade(tee, .03)], [.7, tee], [1, shade(tee, -.07)]]));
+      s += P(body, Gd([[0, shade(tee, -.05)], [.3, shade(tee, .03)], [.7, tee], [1, shade(tee, -.07)]]));
       s += P("M252 66q48 26 96 0q-48 40-96 0z", shade(tee, -.16)) + '<clipPath id="nk' + (++uid) + '"><path d="M252 66q48 26 96 0q-48 40-96 0z"/></clipPath><g clip-path="url(#nk' + uid + ')">' + st("M214 96Q300 50 386 96", wood, 8) + "</g>" + st("M300 64v-8", METAL, 3.5);
       s += P("M252 66q48 40 96 0l8 4q-56 46-112 0z", shade(tee, -.08)) + R(292, 78, 16, 9, B === tee ? Bi : B, { rx: 2 });
       s += st("M200 168l-6-62M400 168l6-62", shade(tee, -.12), 1.1);
